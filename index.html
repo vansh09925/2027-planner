@@ -31,8 +31,8 @@
             ink: '#26211C',
             sepia: '#6B6257',
             forest: {
-              DEFAULT: '#1E3F32',
-              light: '#2D5A48',
+              DEFAULT: 'rgb(var(--color-primary-rgb) / <alpha-value>)',
+              light: 'rgb(var(--color-primary-light-rgb) / <alpha-value>)',
               dark: '#142B22',
             },
             burgundy: {
@@ -40,8 +40,8 @@
               light: '#A84B4B',
             },
             brass: {
-              DEFAULT: '#B08D57',
-              light: '#C8A97E',
+              DEFAULT: 'rgb(var(--color-accent-rgb) / <alpha-value>)',
+              light: 'rgb(var(--color-accent-light-rgb) / <alpha-value>)',
             },
             walnut: '#161412',
             mahogany: '#1F1C18',
@@ -60,6 +60,14 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
+    /* Dynamic Classic Palette Variables (updated automatically via Customize panel) */
+    :root {
+      --color-primary-rgb: 30 63 50;
+      --color-primary-light-rgb: 45 90 72;
+      --color-accent-rgb: 176 141 87;
+      --color-accent-light-rgb: 200 169 126;
+    }
+
     /* Classic subtle scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
@@ -93,7 +101,7 @@
       height: 1.25rem;
       min-width: 1.25rem;
       border-radius: 0.35rem;
-      border: 1.75px solid #B08D57;
+      border: 1.75px solid rgb(var(--color-accent-rgb));
       background-color: transparent;
       display: inline-grid;
       place-content: center;
@@ -101,22 +109,22 @@
       transition: all 0.18s ease;
     }
     .dark .planner-checkbox {
-      border-color: #8A714B;
+      border-color: rgb(var(--color-accent-rgb));
     }
     .planner-checkbox:hover {
-      border-color: #1E3F32;
+      border-color: rgb(var(--color-primary-rgb));
     }
     .dark .planner-checkbox:hover {
-      border-color: #C8A97E;
+      border-color: rgb(var(--color-accent-light-rgb));
     }
     .planner-checkbox:checked {
-      background-color: #1E3F32;
-      border-color: #1E3F32;
+      background-color: rgb(var(--color-primary-rgb));
+      border-color: rgb(var(--color-primary-rgb));
       animation: popIn 0.22s ease;
     }
     .dark .planner-checkbox:checked {
-      background-color: #B08D57;
-      border-color: #B08D57;
+      background-color: rgb(var(--color-accent-rgb));
+      border-color: rgb(var(--color-accent-rgb));
     }
     .planner-checkbox:checked::after {
       content: "";
@@ -146,9 +154,8 @@
   <div id="authScreen" class="fixed inset-0 z-50 bg-parchment dark:bg-walnut flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6">
       <div class="text-center space-y-1.5">
-        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-brass">Edition MMXXVII</span>
-        <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-forest dark:text-brass-light">2027 Classic Planner</h1>
-        <p class="text-xs text-sepia dark:text-stone-400">Sign in with your Email ID to keep your 2027 records saved and send monthly habit &amp; mood graphs to your Gmail.</p>
+        <h1 id="authTitle" class="font-serif text-3xl sm:text-4xl font-semibold text-forest dark:text-brass-light">2027 Classic Planner</h1>
+        <p id="authSubtitle" class="text-xs text-sepia dark:text-stone-400">Sign in with your Email ID to keep your 2027 records saved and send monthly habit &amp; mood graphs to your Gmail.</p>
       </div>
 
       <form onsubmit="event.preventDefault(); handleEmailSignIn();" class="space-y-4">
@@ -161,11 +168,22 @@
           <label for="signInEmail" class="block text-xs font-medium text-sepia dark:text-stone-300 mb-1.5">Email ID (Gmail recommended) <span class="text-burgundy">*</span></label>
           <input id="signInEmail" type="email" required placeholder="you@gmail.com"
             class="w-full px-4 py-2.5 rounded-xl border border-linen dark:border-stone-700 bg-parchment/60 dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
-          <p id="signInError" class="hidden text-xs text-burgundy dark:text-rose-400 mt-1.5"></p>
         </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-forest hover:bg-forest-light text-cream font-medium text-sm shadow-md transition">
+        <!-- Password field (automatically shown when your GitHub/Firebase sync config is added) -->
+        <div id="passwordFieldWrap" class="hidden">
+          <label for="signInPassword" class="block text-xs font-medium text-sepia dark:text-stone-300 mb-1.5">Password (min 6 characters) <span class="text-burgundy">*</span></label>
+          <input id="signInPassword" type="password" minlength="6" placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-linen dark:border-stone-700 bg-parchment/60 dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+        </div>
+        <p id="signInError" class="hidden text-xs text-burgundy dark:text-rose-400"></p>
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-forest hover:bg-forest-light text-cream font-medium text-sm shadow-md transition">
           Sign In &amp; Open 2027 Planner
         </button>
+        <div id="authModeToggleWrap" class="hidden text-center">
+          <button type="button" id="authModeToggleBtn" onclick="toggleAuthMode()" class="text-xs font-medium text-brass hover:underline">
+            New here? Create an account instead
+          </button>
+        </div>
       </form>
 
       <p class="text-[11px] text-center text-sepia dark:text-stone-400">
@@ -183,7 +201,10 @@
           U
         </div>
         <div class="min-w-0 flex-1">
-          <div id="desktopProfileName" class="text-sm font-semibold truncate text-ink dark:text-cream">Guest</div>
+          <div class="flex items-center gap-1.5">
+            <span id="desktopProfileName" class="text-sm font-semibold truncate text-ink dark:text-cream">Guest</span>
+            <span id="desktopAdminBadge" class="hidden text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-brass/25 text-forest dark:text-brass-light shrink-0">Admin</span>
+          </div>
           <div id="desktopProfileEmail" class="text-[11px] truncate text-sepia dark:text-stone-400">Sign in with Email</div>
         </div>
         <span class="text-xs text-sepia">✎</span>
@@ -192,8 +213,8 @@
       <!-- Brand Header -->
       <div class="flex items-start justify-between pb-4 border-b border-linen dark:border-stone-800">
         <div>
-          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-brass">Edition MMXXVII</span>
-          <h1 class="font-serif text-3xl font-semibold tracking-tight leading-tight mt-0.5 text-forest dark:text-brass-light">2027 Planner</h1>
+          <h1 id="desktopBrandTitle" class="font-serif text-3xl font-semibold tracking-tight leading-tight text-forest dark:text-brass-light">2027 Planner</h1>
+          <p id="desktopBrandSubtitle" class="text-[11px] text-sepia dark:text-stone-400 mt-1 hidden"></p>
         </div>
         <button onclick="toggleTheme()" title="Toggle Classic Light / Midnight Dark" class="p-2 rounded-xl border border-linen dark:border-stone-700 hover:bg-parchment dark:hover:bg-stone-800 transition">
           <span id="themeIconDesktop">🌙</span>
@@ -216,7 +237,7 @@
         </div>
       </div>
 
-      <!-- Primary Navigation (Conclusions visible ONLY on last day of month & first 3 days of next month) -->
+      <!-- Primary Navigation -->
       <nav class="space-y-1.5" aria-label="Main Navigation">
         <button onclick="switchTab('day')" data-nav="day" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
           <span class="text-base">☀️</span>
@@ -224,28 +245,26 @@
         </button>
         <button onclick="switchTab('week')" data-nav="week" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
           <span class="text-base">📅</span>
-          <span>Week View</span>
+          <span>Week &amp; Habits</span>
         </button>
         <button onclick="switchTab('goals')" data-nav="goals" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
           <span class="text-base">🎯</span>
           <span>Goals (Add &amp; Manage)</span>
         </button>
-        <button onclick="switchTab('habits')" data-nav="habits" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-          <span class="text-base">🔥</span>
-          <span>Habits Ledger</span>
-        </button>
-        <button id="navConclusionsDesktop" onclick="switchTab('conclusions')" data-nav="conclusions" class="hidden nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-          <span class="flex items-center gap-3">
-            <span class="text-base">📊</span>
-            <span>Conclusions</span>
-          </span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-forest dark:text-emerald-300">OPEN</span>
+        <button id="navConclusionsDesktop" onclick="switchTab('conclusions')" data-nav="conclusions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <span class="text-base">📊</span>
+          <span>Conclusion</span>
         </button>
       </nav>
     </div>
 
-    <!-- Backup Footer -->
+    <!-- Backup & Admin Footer -->
     <div class="space-y-2.5 pt-4 border-t border-linen dark:border-stone-800">
+      <div id="desktopAdminControls" class="hidden">
+        <button onclick="openModal('customize')" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-brass/50 bg-brass/10 text-forest dark:text-brass-light hover:bg-brass/20 transition">
+          🛡️ Admin: Customize Website
+        </button>
+      </div>
       <button onclick="triggerInstallApp()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-forest text-cream hover:bg-forest-light transition shadow-xs">
         📲 Save as App
       </button>
@@ -277,7 +296,7 @@
         <span id="mobileProfileAvatar">U</span>
       </button>
       <div class="min-w-0">
-        <h1 class="font-serif text-xl font-semibold leading-none text-forest dark:text-brass-light truncate">2027 Planner</h1>
+        <h1 id="mobileBrandTitle" class="font-serif text-xl font-semibold leading-none text-forest dark:text-brass-light truncate">2027 Planner</h1>
         <div id="mobileProfileEmail" class="text-[10px] text-sepia dark:text-stone-400 truncate mt-0.5"></div>
       </div>
     </div>
@@ -298,7 +317,7 @@
     <div id="appView"></div>
   </main>
 
-  <!-- ==================== MOBILE BOTTOM NAVIGATION (Conclusions visible ONLY during review window) ==================== -->
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
   <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-cream/95 dark:bg-mahogany/95 backdrop-blur-md border-t border-linen dark:border-stone-800 px-2 py-1.5 grid grid-cols-4 gap-1">
     <button onclick="switchTab('day')" data-nav-mobile="day" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
       <span class="text-base">☀️</span><span>Day</span>
@@ -309,13 +328,9 @@
     <button onclick="switchTab('goals')" data-nav-mobile="goals" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
       <span class="text-base">🎯</span><span>Goals</span>
     </button>
-    <button onclick="switchTab('habits')" data-nav-mobile="habits" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
-      <span class="text-base">🔥</span><span>Habits</span>
-    </button>
-    <button id="navConclusionsMobile" onclick="switchTab('conclusions')" data-nav-mobile="conclusions" class="hidden nav-btn-mobile relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+    <button id="navConclusionsMobile" onclick="switchTab('conclusions')" data-nav-mobile="conclusions" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
       <span class="text-base">📊</span>
-      <span>Conclusions</span>
-      <span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
+      <span>Conclusion</span>
     </button>
   </nav>
 
@@ -334,8 +349,136 @@
   <!-- ==================== APPLICATION JAVASCRIPT (ES MODULE WITH CLOUD SYNC) ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /*************************************************************************
+     * 0. GITHUB PAGES CLOUD SYNC CONFIG (PASTE YOUR FIREBASE CONFIG HERE)
+     *    1. Go to https://console.firebase.google.com -> Create Project
+     *    2. Enable Authentication -> Email/Password
+     *    3. Enable Firestore Database
+     *    4. Project Settings -> Your apps -> Web (</>) -> Copy firebaseConfig
+     *    5. Paste your values below, save as index.html, and upload to GitHub!
+     *************************************************************************/
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const isCustomFirebaseEnabled = Boolean(
+      CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId
+    );
+    const LOCAL_STORAGE_KEY = 'planner_2027_classic_state_v1';
+    let authMode = 'signin'; // 'signin' | 'signup'
+
+    /*************************************************************************
+     * 0B. EASY CODE CUSTOMIZATION (Edit these anytime in VS Code or GitHub!)
+     *************************************************************************/
+    const SITE_DEFAULTS = {
+      title: '2027 Planner',
+      subtitle: '', // Optional motto shown under your title (e.g., "Consistency over perfection")
+      palette: 'forest', // Options: 'forest' | 'navy' | 'burgundy' | 'slate'
+      defaultMoodTags: [
+        'Good Sleep', 'Poor Sleep', 'Exercise', 'Deep Work', 'Achieved Goal',
+        'Work Stress', 'Family & Friends', 'Healthy Food', 'Overwhelmed', 'Outdoors', 'Creative Flow', 'Screen Fatigue'
+      ]
+    };
+
+    /*************************************************************************
+     * 0C. ADMIN-ONLY ACCESS CONTROL
+     *     Add YOUR exact Email ID inside adminEmails below before publishing.
+     *     Only users signed in with an email listed here can see or use
+     *     the Admin Customize Website controls!
+     *************************************************************************/
+    const ADMIN_CONFIG = {
+      // Example: adminEmails: ['yourname@gmail.com'],
+      adminEmails: [],
+      // Backup PIN used only if adminEmails is left empty (change this before publishing!)
+      adminPin: '2027'
+    };
+    let sessionAdminUnlocked = false;
+
+    function isAdmin() {
+      if (!state.profile?.signedIn) return false;
+      const configuredEmails = (ADMIN_CONFIG.adminEmails || [])
+        .map(e => String(e).trim().toLowerCase())
+        .filter(Boolean);
+
+      // If adminEmails is configured, STRICTLY restrict Admin control to those email(s)
+      if (configuredEmails.length > 0) {
+        return configuredEmails.includes((state.profile.email || '').trim().toLowerCase());
+      }
+      // Otherwise, require unlocking via the secret Admin PIN
+      return sessionAdminUnlocked;
+    }
+
+    function updateAdminUI() {
+      const admin = isAdmin();
+      const badge = document.getElementById('desktopAdminBadge');
+      const controls = document.getElementById('desktopAdminControls');
+      if (badge) badge.classList.toggle('hidden', !admin);
+      if (controls) controls.classList.toggle('hidden', !admin);
+    }
+
+    function unlockAdminWithPin() {
+      const pinInput = document.getElementById('adminPinInput');
+      const entered = (pinInput?.value || '').trim();
+      if (!entered || entered !== String(ADMIN_CONFIG.adminPin)) {
+        showToast('Incorrect Admin PIN.', 'error');
+        return;
+      }
+      sessionAdminUnlocked = true;
+      updateAdminUI();
+      closeModal();
+      showToast('Admin control unlocked for this session!');
+    }
+
+    const CLASSIC_PALETTES = {
+      forest: {
+        name: 'Classic Forest & Brass',
+        primary: '30 63 50',
+        primaryLight: '45 90 72',
+        accent: '176 141 87',
+        accentLight: '200 169 126',
+        hex: '#1E3F32'
+      },
+      navy: {
+        name: 'Royal Navy & Antique Gold',
+        primary: '27 48 77',
+        primaryLight: '42 71 112',
+        accent: '186 148 80',
+        accentLight: '212 178 118',
+        hex: '#1B304D'
+      },
+      burgundy: {
+        name: 'Heritage Burgundy & Bronze',
+        primary: '107 39 55',
+        primaryLight: '138 54 73',
+        accent: '176 132 88',
+        accentLight: '204 166 126',
+        hex: '#6B2737'
+      },
+      slate: {
+        name: 'Charcoal Ink & Sage',
+        primary: '46 54 51',
+        primaryLight: '68 80 75',
+        accent: '125 148 128',
+        accentLight: '158 179 161',
+        hex: '#2E3633'
+      }
+    };
 
     /*************************************************************************
      * 1. CONSTANTS & CLASSIC PALETTE
@@ -377,6 +520,91 @@
       return '2027-01-01';
     }
 
+    // Returns the ONLY day on which habits can be ticked.
+    // In 2027, this strictly follows the real calendar date.
+    // Before 2027 (e.g., previewing in 2026), it tracks your current active unlocked day.
+    function getActiveTodayISO() {
+      const now = new Date();
+      if (now.getFullYear() === 2027) {
+        return formatDateISO(now);
+      }
+      return state.activeDayOverride || '2027-01-01';
+    }
+
+    function isDayLocked(dateISO) {
+      if (!dateISO || !dateISO.startsWith('2027-')) return true;
+      if (state.endedDays && state.endedDays[dateISO]) return true;
+      const now = new Date();
+      if (now.getFullYear() === 2027) {
+        const realToday = formatDateISO(now);
+        if (dateISO < realToday) return true;
+      }
+      return false;
+    }
+
+    function canTickHabitsForDate(dateISO) {
+      if (isDayLocked(dateISO)) return false;
+      return dateISO === getActiveTodayISO();
+    }
+
+    // Automatically ends any past day once the real date moves forward in 2027
+    function autoEndPastDays() {
+      const now = new Date();
+      if (now.getFullYear() !== 2027) return false;
+      const realToday = formatDateISO(now);
+      if (!state.endedDays) state.endedDays = {};
+
+      let changed = false;
+      const candidateDates = new Set([
+        ...Object.keys(state.dailyGoals || {}),
+        ...Object.keys(state.habitLogs || {}),
+        ...Object.keys(state.moods || {}),
+        ...Object.keys(state.dailyNotes || {})
+      ]);
+
+      // Also ensure yesterday is explicitly marked ended
+      const yesterday = shiftDate(realToday, -1);
+      if (yesterday < realToday) candidateDates.add(yesterday);
+
+      candidateDates.forEach(d => {
+        if (d.startsWith('2027-') && d < realToday && !state.endedDays[d]) {
+          const goals = state.dailyGoals[d] || [];
+          const dayHabits = state.habitLogs[d] || {};
+          const goalsDone = goals.filter(g => g.done).length;
+          const habitsDone = state.habits.filter(h => dayHabits[h.id]).length;
+          state.endedDays[d] = {
+            endedAt: Date.now(),
+            autoEnded: true,
+            boxesTicked: goalsDone + habitsDone,
+            totalBoxes: goals.length + state.habits.length,
+            moodScore: state.moods[d]?.score || 0
+          };
+          changed = true;
+        }
+      });
+
+      return changed;
+    }
+
+    let lastObservedRealDate = formatDateISO(new Date());
+    function startRealDateWatcher() {
+      setInterval(() => {
+        const now = new Date();
+        const currentRealISO = formatDateISO(now);
+        if (currentRealISO !== lastObservedRealDate) {
+          lastObservedRealDate = currentRealISO;
+          if (now.getFullYear() === 2027) {
+            autoEndPastDays();
+            selectedDate = currentRealISO;
+            selectedMonth = currentRealISO.slice(0, 7);
+            saveState();
+            renderApp();
+            showToast(`New day started: ${formatReadableDate(currentRealISO)}. Yesterday was automatically ended.`);
+          }
+        }
+      }, 30000);
+    }
+
     function createDefaultState() {
       const monthlySummaries = {};
       for (let i = 1; i <= 12; i++) {
@@ -397,6 +625,12 @@
       }
       return {
         theme: 'light',
+        siteSettings: {
+          title: SITE_DEFAULTS.title,
+          subtitle: SITE_DEFAULTS.subtitle,
+          palette: SITE_DEFAULTS.palette,
+          defaultMoodTags: [...SITE_DEFAULTS.defaultMoodTags]
+        },
         profile: {
           name: '',
           email: '',
@@ -417,6 +651,7 @@
         },
         dailyNotes: {},     // { '2027-01-01': 'Reflection...' }
         endedDays: {},      // { '2027-01-01': { endedAt, boxesTicked, totalBoxes, moodScore } }
+        activeDayOverride: '2027-01-01', // Used only before Jan 1, 2027 for testing
         weeklyGoals: {},    // { '2027-01-01': [ { id, text, done } ] }
         monthlyGoals: {
           '2027-01': [
@@ -451,6 +686,41 @@
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'planner-2027-classic';
 
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        const base = createDefaultState();
+        const hasEmail = Boolean(parsed.profile?.email);
+        state = {
+          ...base,
+          ...parsed,
+          siteSettings: { ...base.siteSettings, ...(parsed.siteSettings || {}) },
+          profile: {
+            ...base.profile,
+            ...(parsed.profile || {}),
+            // Keep user logged in across visits once signed in
+            signedIn: isCustomFirebaseEnabled ? false : Boolean(parsed.profile?.signedIn || hasEmail)
+          },
+          endedDays: parsed.endedDays || {},
+          gmailUploads: parsed.gmailUploads || {},
+          monthlySummaries: { ...base.monthlySummaries, ...(parsed.monthlySummaries || {}) }
+        };
+      } catch (err) {
+        console.warn('Local storage load skipped:', err);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Local storage save skipped:', err);
+      }
+    }
+
     function updateProfileUI() {
       const email = state.profile?.email || '';
       const name = state.profile?.name || (email ? email.split('@')[0] : 'Guest');
@@ -462,6 +732,11 @@
       const mAvatar = document.getElementById('mobileProfileAvatar');
       const mEmail = document.getElementById('mobileProfileEmail');
       const authScreen = document.getElementById('authScreen');
+      const pwWrap = document.getElementById('passwordFieldWrap');
+      const toggleWrap = document.getElementById('authModeToggleWrap');
+
+      if (pwWrap) pwWrap.classList.toggle('hidden', !isCustomFirebaseEnabled);
+      if (toggleWrap) toggleWrap.classList.toggle('hidden', !isCustomFirebaseEnabled);
 
       if (dAvatar) dAvatar.textContent = initial;
       if (dName) dName.textContent = name;
@@ -476,20 +751,85 @@
           authScreen.classList.remove('hidden');
         }
       }
+      updateAdminUI();
     }
 
-    function handleEmailSignIn() {
+    function toggleAuthMode() {
+      authMode = authMode === 'signin' ? 'signup' : 'signin';
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const toggleBtn = document.getElementById('authModeToggleBtn');
+      const errEl = document.getElementById('signInError');
+      if (errEl) errEl.classList.add('hidden');
+      if (submitBtn) {
+        submitBtn.textContent = authMode === 'signup'
+          ? 'Create Account & Open 2027 Planner'
+          : 'Sign In & Open 2027 Planner';
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = authMode === 'signup'
+          ? 'Already have an account? Sign in instead'
+          : 'New here? Create an account instead';
+      }
+    }
+
+    async function handleEmailSignIn() {
       const nameEl = document.getElementById('signInName');
       const emailEl = document.getElementById('signInEmail');
+      const passEl = document.getElementById('signInPassword');
       const errEl = document.getElementById('signInError');
+      const submitBtn = document.getElementById('authSubmitBtn');
       const email = (emailEl?.value || '').trim().toLowerCase();
       const name = (nameEl?.value || '').trim() || email.split('@')[0];
+      const password = passEl?.value || '';
 
       const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       if (!validEmail) {
         if (errEl) {
           errEl.textContent = 'Please enter a valid Email ID (e.g., name@gmail.com).';
           errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (isCustomFirebaseEnabled) {
+        if (password.length < 6) {
+          if (errEl) {
+            errEl.textContent = 'Please enter a password with at least 6 characters.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (errEl) errEl.classList.add('hidden');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          if (authMode === 'signup') {
+            await createUserWithEmailAndPassword(auth, email, password);
+          } else {
+            await signInWithEmailAndPassword(auth, email, password);
+          }
+          state.profile = {
+            name,
+            email,
+            signedIn: true,
+            signedInAt: Date.now()
+          };
+          updateProfileUI();
+          saveState();
+          renderApp();
+          showToast(authMode === 'signup' ? `Account created! Welcome, ${name}!` : `Welcome back, ${name}!`);
+        } catch (err) {
+          if (errEl) {
+            const msg = err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password'
+              ? 'Incorrect email or password. Need an account? Click "Create an account" below.'
+              : err.code === 'auth/email-already-in-use'
+                ? 'This email is already registered. Switch to Sign In below.'
+                : (err.message || 'Sign-in failed. Please try again.');
+            errEl.textContent = msg;
+            errEl.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
         return;
       }
@@ -508,40 +848,79 @@
     }
 
     function saveProfileSettings() {
-      const nameVal = (document.getElementById('modalProfileName')?.value || '').trim();
-      const emailVal = (document.getElementById('modalProfileEmail')?.value || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      const name = (document.getElementById('modalProfileName')?.value || '').trim();
+      const email = (document.getElementById('modalProfileEmail')?.value || '').trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showToast('Please enter a valid Email ID.', 'error');
         return;
       }
       state.profile = {
         ...state.profile,
-        name: nameVal || emailVal.split('@')[0],
-        email: emailVal,
+        name: name || email.split('@')[0],
+        email,
         signedIn: true
       };
       updateProfileUI();
       saveState();
       closeModal();
-      showToast('Profile updated');
+      showToast('Profile updated!');
+      if (activeTab === 'conclusions') renderApp();
     }
 
-    function signOutProfile() {
+    async function signOutProfile() {
+      if (isCustomFirebaseEnabled && auth) {
+        try {
+          if (unsubscribeSnapshot) unsubscribeSnapshot();
+          await signOut(auth);
+        } catch (err) {
+          console.error('Sign out error:', err);
+        }
+      }
       state.profile = {
         ...state.profile,
         signedIn: false
       };
-      saveState();
+      sessionAdminUnlocked = false;
+      saveLocalState();
+      if (!isCustomFirebaseEnabled) saveState();
       closeModal();
       const emailInput = document.getElementById('signInEmail');
       const nameInput = document.getElementById('signInName');
+      const passInput = document.getElementById('signInPassword');
       if (emailInput) emailInput.value = state.profile.email || '';
       if (nameInput) nameInput.value = state.profile.name || '';
+      if (passInput) passInput.value = '';
       updateProfileUI();
     }
 
     async function initCloudSync() {
       try {
+        // Mode A: User's own GitHub Pages + Firebase project (Email/Password sync)
+        if (isCustomFirebaseEnabled) {
+          app = initializeApp(CUSTOM_FIREBASE_CONFIG);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (!currentUser) {
+              state.profile.signedIn = false;
+              updateProfileUI();
+              return;
+            }
+            state.profile = {
+              ...state.profile,
+              email: currentUser.email || state.profile.email,
+              name: state.profile.name || (currentUser.email ? currentUser.email.split('@')[0] : 'Planner User'),
+              signedIn: true
+            };
+            updateProfileUI();
+            attachRealtimeSync();
+          });
+          return;
+        }
+
+        // Mode B: Built-in preview cloud sync
         if (typeof __firebase_config === 'undefined' || !__firebase_config) {
           return;
         }
@@ -585,12 +964,15 @@
               state = {
                 ...base,
                 ...remoteData,
+                siteSettings: { ...base.siteSettings, ...(remoteData.siteSettings || {}) },
                 profile: { ...base.profile, ...(remoteData.profile || {}) },
                 endedDays: remoteData.endedDays || {},
                 gmailUploads: remoteData.gmailUploads || {},
                 monthlySummaries: { ...base.monthlySummaries, ...(remoteData.monthlySummaries || {}) }
               };
+              saveLocalState();
               applyTheme();
+              applySiteSettings();
               updateProfileUI();
               recomputeAllMonthlySummaries();
               const activeEl = document.activeElement;
@@ -625,6 +1007,7 @@
     function saveState(debounceMs = 0) {
       state.lastUpdated = Date.now();
       recomputeAllMonthlySummaries();
+      saveLocalState();
       updateBoxCounters();
       updateConclusionsVisibility();
 
@@ -781,25 +1164,11 @@
     }
 
     function updateConclusionsVisibility() {
-      const win = getMonthlyGraphWindowStatus(selectedDate);
+      // Conclusion tab is always visible in the 4-tab layout
       const navDesktop = document.getElementById('navConclusionsDesktop');
       const navMobile = document.getElementById('navConclusionsMobile');
-      const mobileBottomNav = document.getElementById('mobileBottomNav');
-
-      if (navDesktop) {
-        navDesktop.classList.toggle('hidden', !win.unlocked);
-      }
-      if (navMobile) {
-        navMobile.classList.toggle('hidden', !win.unlocked);
-      }
-      if (mobileBottomNav) {
-        mobileBottomNav.classList.toggle('grid-cols-5', win.unlocked);
-        mobileBottomNav.classList.toggle('grid-cols-4', !win.unlocked);
-      }
-      if (!win.unlocked && activeTab === 'conclusions') {
-        activeTab = 'day';
-        updateNavHighlight();
-      }
+      if (navDesktop) navDesktop.classList.remove('hidden');
+      if (navMobile) navMobile.classList.remove('hidden');
     }
 
     /*************************************************************************
@@ -988,6 +1357,119 @@
       return { entries, avgScore, boosters, drainers, keywordBoosters, keywordDrainers };
     }
 
+    // Analyzes habit consistency for a month: active days, on-time days, missed days & reasons why
+    function analyzeHabitConsistency(monthKey) {
+      const mIdx = Number(monthKey.split('-')[1]) - 1;
+      const daysInMonth = getDaysInMonth(2027, mIdx);
+      const totalHabits = state.habits.length;
+      const activeToday = getActiveTodayISO();
+
+      // Determine how many days in this month have elapsed or have activity
+      const now = new Date();
+      let evalEndDay = daysInMonth;
+      if (now.getFullYear() === 2027) {
+        const curMonthKey = activeToday.slice(0, 7);
+        if (monthKey === curMonthKey) evalEndDay = Number(activeToday.slice(8, 10));
+        else if (monthKey > curMonthKey) evalEndDay = 0;
+      } else {
+        // Pre-2027: evaluate up to the last logged/ended day in this month (or active day)
+        let maxDay = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${monthKey}-${String(d).padStart(2, '0')}`;
+          const hasLog = Object.keys(state.habitLogs[iso] || {}).length > 0 || !!state.moods[iso] || !!state.endedDays?.[iso];
+          if (hasLog) maxDay = d;
+        }
+        evalEndDay = maxDay;
+      }
+
+      let activeDays = 0;
+      let onTimeDays = 0; // 100% habits ticked
+      let missedDays = 0; // 0 habits ticked
+      const dailyPctSeries = [];
+      const weekdayStats = Array.from({ length: 7 }, (_, i) => ({ dayName: FULL_DAYS[i], sumPct: 0, count: 0, missed: 0, onTime: 0 }));
+      const missedTagCounts = {};
+      const onTimeTagCounts = {};
+      const missedReasons = [];
+      let missedMoodSum = 0, missedMoodCount = 0;
+      let onTimeMoodSum = 0, onTimeMoodCount = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${monthKey}-${String(d).padStart(2, '0')}`;
+        const log = state.habitLogs[iso] || {};
+        const doneCount = state.habits.filter(h => log[h.id]).length;
+        const pct = totalHabits > 0 ? Math.round((doneCount / totalHabits) * 100) : 0;
+        dailyPctSeries.push({ day: d, iso, doneCount, pct });
+
+        if (d <= evalEndDay && totalHabits > 0) {
+          const wd = parseDateISO(iso).getDay();
+          weekdayStats[wd].sumPct += pct;
+          weekdayStats[wd].count++;
+
+          const mood = state.moods[iso];
+          if (doneCount === 0) {
+            missedDays++;
+            weekdayStats[wd].missed++;
+            if (mood) {
+              if (mood.score) { missedMoodSum += mood.score; missedMoodCount++; }
+              (mood.tags || []).forEach(t => { missedTagCounts[t] = (missedTagCounts[t] || 0) + 1; });
+              if (mood.reason?.trim()) missedReasons.push({ date: iso, reason: mood.reason.trim(), score: mood.score });
+            }
+          } else {
+            activeDays++;
+            if (doneCount === totalHabits) {
+              onTimeDays++;
+              weekdayStats[wd].onTime++;
+              if (mood) {
+                if (mood.score) { onTimeMoodSum += mood.score; onTimeMoodCount++; }
+                (mood.tags || []).forEach(t => { onTimeTagCounts[t] = (onTimeTagCounts[t] || 0) + 1; });
+              }
+            } else if (pct < 50 && mood) {
+              // Low-consistency day also contributes to "why I missed"
+              (mood.tags || []).forEach(t => { missedTagCounts[t] = (missedTagCounts[t] || 0) + 1; });
+              if (mood.reason?.trim()) missedReasons.push({ date: iso, reason: mood.reason.trim(), score: mood.score });
+            }
+          }
+        }
+      }
+
+      const validWeekdays = weekdayStats
+        .filter(w => w.count > 0)
+        .map(w => ({ ...w, avgPct: Math.round(w.sumPct / w.count) }));
+
+      const bestWeekday = validWeekdays.length
+        ? [...validWeekdays].sort((a, b) => b.avgPct - a.avgPct)[0]
+        : null;
+      const weakestWeekday = validWeekdays.length
+        ? [...validWeekdays].sort((a, b) => a.avgPct - b.avgPct)[0]
+        : null;
+
+      const topMissedTags = Object.entries(missedTagCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([tag, count]) => ({ tag, count }));
+
+      const topOnTimeTags = Object.entries(onTimeTagCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([tag, count]) => ({ tag, count }));
+
+      return {
+        evalEndDay,
+        daysInMonth,
+        activeDays,
+        onTimeDays,
+        missedDays,
+        dailyPctSeries,
+        bestWeekday,
+        weakestWeekday,
+        topMissedTags,
+        topOnTimeTags,
+        missedReasons: missedReasons.slice(0, 4),
+        missedAvgMood: missedMoodCount ? (missedMoodSum / missedMoodCount) : 0,
+        onTimeAvgMood: onTimeMoodCount ? (onTimeMoodSum / onTimeMoodCount) : 0
+      };
+    }
+
     // REQUIREMENT 6 & 7: Compute & save records for every single month (Jan..Dec 2027)
     function recomputeAllMonthlySummaries() {
       if (!state.monthlySummaries) state.monthlySummaries = {};
@@ -1063,6 +1545,64 @@
       if (m) m.textContent = icon;
     }
 
+    function applySiteSettings() {
+      const settings = { ...SITE_DEFAULTS, ...(state.siteSettings || {}) };
+      const pal = CLASSIC_PALETTES[settings.palette] || CLASSIC_PALETTES.forest;
+
+      const root = document.documentElement;
+      root.style.setProperty('--color-primary-rgb', pal.primary);
+      root.style.setProperty('--color-primary-light-rgb', pal.primaryLight);
+      root.style.setProperty('--color-accent-rgb', pal.accent);
+      root.style.setProperty('--color-accent-light-rgb', pal.accentLight);
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', pal.hex);
+
+      const title = settings.title?.trim() || SITE_DEFAULTS.title;
+      const subtitle = settings.subtitle?.trim() || '';
+      document.title = `${title} — Daily, Weekly, Goals, Habits & Conclusions`;
+
+      const dTitle = document.getElementById('desktopBrandTitle');
+      const dSub = document.getElementById('desktopBrandSubtitle');
+      const mTitle = document.getElementById('mobileBrandTitle');
+      const aTitle = document.getElementById('authTitle');
+
+      if (dTitle) dTitle.textContent = title;
+      if (mTitle) mTitle.textContent = title;
+      if (aTitle) aTitle.textContent = title;
+      if (dSub) {
+        dSub.textContent = subtitle;
+        dSub.classList.toggle('hidden', !subtitle);
+      }
+    }
+
+    function saveSiteSettings() {
+      if (!isAdmin()) {
+        showToast('Only the site admin can customize website settings.', 'error');
+        return;
+      }
+      const title = (document.getElementById('customSiteTitle')?.value || '').trim() || SITE_DEFAULTS.title;
+      const subtitle = (document.getElementById('customSiteSubtitle')?.value || '').trim();
+      const palette = document.getElementById('customSitePalette')?.value || 'forest';
+      const tagsRaw = document.getElementById('customSiteMoodTags')?.value || '';
+      const parsedTags = tagsRaw
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      state.siteSettings = {
+        title,
+        subtitle,
+        palette,
+        defaultMoodTags: parsedTags.length > 0 ? [...new Set(parsedTags)] : [...SITE_DEFAULTS.defaultMoodTags]
+      };
+      applySiteSettings();
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('Website customizations saved!');
+    }
+
     function toggleTheme() {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
@@ -1092,10 +1632,6 @@
     }
 
     function switchTab(tab) {
-      if (tab === 'conclusions' && !getMonthlyGraphWindowStatus(selectedDate).unlocked) {
-        showToast('Conclusions are only visible on the last day of the month & first 3 days of next month.');
-        return;
-      }
       activeTab = tab;
       updateNavHighlight();
       renderApp();
@@ -1145,6 +1681,8 @@
           <button onclick="resetAllData(); closeModal();" class="px-4 py-2 rounded-xl text-sm font-medium bg-burgundy text-cream hover:bg-burgundy-light">Yes, Reset All</button>
         `;
       } else if (type === 'profile') {
+        const adminActive = isAdmin();
+        const hasAdminEmails = (ADMIN_CONFIG.adminEmails || []).some(e => String(e).trim().length > 0);
         title.textContent = 'Your Profile';
         body.innerHTML = `
           <div class="space-y-3">
@@ -1156,6 +1694,21 @@
               <label class="block text-xs font-medium mb-1">Email ID (for Gmail Monthly Graphs)</label>
               <input id="modalProfileEmail" type="email" value="${escapeHTML(state.profile?.email || '')}" class="w-full px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-transparent text-sm" />
             </div>
+            ${adminActive ? `
+              <div class="p-3 rounded-xl bg-forest/10 dark:bg-brass/15 border border-brass/40 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-forest dark:text-brass-light">🛡️ Admin Control Active</span>
+                <button type="button" onclick="openModal('customize')" class="px-2.5 py-1 rounded-lg bg-forest text-cream text-[11px] font-medium hover:bg-forest-light">Customize Site</button>
+              </div>
+            ` : (!hasAdminEmails ? `
+              <div class="p-3 rounded-xl bg-parchment/80 dark:bg-stone-900/70 border border-linen dark:border-stone-800 space-y-2">
+                <div class="text-xs font-semibold text-sepia dark:text-stone-300">🛡️ Site Owner Admin Access</div>
+                <div class="flex gap-2">
+                  <input id="adminPinInput" type="password" placeholder="Enter Admin PIN" class="flex-1 px-2.5 py-1.5 rounded-lg border border-linen dark:border-stone-700 bg-transparent text-xs" />
+                  <button type="button" onclick="unlockAdminWithPin()" class="px-3 py-1.5 rounded-lg bg-forest text-cream text-xs font-medium">Unlock</button>
+                </div>
+                <p class="text-[11px] text-sepia dark:text-stone-400">Tip: Add your email to <code>ADMIN_CONFIG.adminEmails</code> in <code>index.html</code> to lock admin access strictly to your Email ID.</p>
+              </div>
+            ` : '')}
             <p class="text-xs text-sepia dark:text-stone-400">Your planner data is saved automatically under your account, and monthly habit &amp; mood graphs can be sent to this Gmail address from Conclusions.</p>
           </div>
         `;
@@ -1189,8 +1742,8 @@
                 <div class="text-[11px] text-sepia">Mood</div>
                 <div class="text-xl mt-0.5">${moodMeta ? moodMeta.emoji : '—'}</div>
               </div>
-            </div>
-            ${!moodMeta ? `<p class="text-xs text-burgundy dark:text-rose-400">Tip: You haven't rated today's mood yet. You can still close the day or cancel to add your rating first.</p>` : `<p class="text-xs">Mood recorded as <strong>${moodMeta.label} (${moodMeta.score}/5)</strong>. Closing today will lock in your daily record.</p>`}
+            ${!moodMeta ? `<p class="text-xs text-burgundy dark:text-rose-400">Tip: You haven't rated today's mood yet. You can still close the day or cancel to add your rating first.</p>` : `<p class="text-xs">Mood recorded as <strong>${moodMeta.label} (${moodMeta.score}/5)</strong>.</p>`}
+            <p class="text-xs font-medium text-burgundy dark:text-rose-400">⚠️ Once ended, this day is permanently locked and cannot be edited.</p>
           </div>
         `;
         actions.innerHTML = `
@@ -1202,6 +1755,7 @@
         title.textContent = 'Backup & Data';
         body.innerHTML = `
           <div class="grid grid-cols-1 gap-2.5 pt-1">
+            ${isAdmin() ? `<button onclick="openModal('customize')" class="w-full px-4 py-2.5 rounded-xl border border-brass/50 bg-brass/10 text-forest dark:text-brass-light text-left font-semibold">🛡️ Admin: Customize Website</button>` : ''}
             <button onclick="triggerInstallApp()" class="w-full px-4 py-2.5 rounded-xl bg-forest text-cream text-left font-semibold hover:bg-forest-light">📲 Save as App (Phone / Laptop)</button>
             <button onclick="openModal('profile')" class="w-full px-4 py-2.5 rounded-xl border border-linen dark:border-stone-700 text-left font-medium hover:bg-parchment dark:hover:bg-stone-800">👤 Profile &amp; Email Settings</button>
             <button onclick="exportData(); closeModal();" class="w-full px-4 py-2.5 rounded-xl border border-linen dark:border-stone-700 text-left font-medium hover:bg-parchment dark:hover:bg-stone-800">⬇ Download Backup (JSON)</button>
@@ -1214,6 +1768,49 @@
           </div>
         `;
         actions.innerHTML = `<button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium border border-linen dark:border-stone-700">Close</button>`;
+      } else if (type === 'customize') {
+        if (!isAdmin()) {
+          showToast('Only the site admin can customize website settings.', 'error');
+          return;
+        }
+        const s = { ...SITE_DEFAULTS, ...(state.siteSettings || {}) };
+        const tagsStr = (s.defaultMoodTags || SITE_DEFAULTS.defaultMoodTags).join(', ');
+        title.textContent = 'Customize Your Website';
+        body.innerHTML = `
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium mb-1">Website / Planner Title</label>
+              <input id="customSiteTitle" type="text" value="${escapeHTML(s.title)}" placeholder="2027 Planner"
+                class="w-full px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-transparent text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Personal Motto / Subtitle (optional)</label>
+              <input id="customSiteSubtitle" type="text" value="${escapeHTML(s.subtitle || '')}" placeholder="e.g., Discipline creates freedom"
+                class="w-full px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-transparent text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1.5">Classic Color Palette</label>
+              <div class="grid grid-cols-2 gap-2">
+                ${Object.entries(CLASSIC_PALETTES).map(([key, p]) => `
+                  <button type="button" onclick="document.getElementById('customSitePalette').value='${key}'; document.querySelectorAll('.palette-choice').forEach(b=>b.classList.remove('ring-2','ring-brass')); this.classList.add('ring-2','ring-brass');"
+                    class="palette-choice flex items-center gap-2 p-2 rounded-xl border border-linen dark:border-stone-700 text-left text-xs ${s.palette === key ? 'ring-2 ring-brass font-semibold' : ''}">
+                    <span class="w-4 h-4 rounded-full shrink-0" style="background:${p.hex}"></span>
+                    <span class="truncate">${escapeHTML(p.name)}</span>
+                  </button>
+                `).join('')}
+                <input id="customSitePalette" type="hidden" value="${escapeHTML(s.palette || 'forest')}" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Default Mood Factors (comma-separated)</label>
+              <textarea id="customSiteMoodTags" rows="3" class="w-full px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-transparent text-xs">${escapeHTML(tagsStr)}</textarea>
+            </div>
+          </div>
+        `;
+        actions.innerHTML = `
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium border border-linen dark:border-stone-700">Cancel</button>
+          <button onclick="saveSiteSettings()" class="px-4 py-2 rounded-xl text-sm font-medium bg-forest text-cream hover:bg-forest-light">Save Changes</button>
+        `;
       } else if (type === 'installGuide') {
         title.textContent = 'Save 2027 Planner as an App';
         body.innerHTML = `
@@ -1344,6 +1941,12 @@
     }
 
     function confirmEndDay(goToNextDay = false) {
+      if (isDayLocked(selectedDate)) {
+        closeModal();
+        showToast('This day is already ended and locked.', 'error');
+        return;
+      }
+
       const goals = state.dailyGoals[selectedDate] || [];
       const dayHabits = state.habitLogs[selectedDate] || {};
       const goalsDone = goals.filter(g => g.done).length;
@@ -1359,27 +1962,29 @@
       };
 
       const closedDate = selectedDate;
+      const nextDay = shiftDate(selectedDate, 1);
+
+      // Before 2027, advance the active testing day when ending the current active day
+      if (new Date().getFullYear() !== 2027 && closedDate === state.activeDayOverride && closedDate < '2027-12-31') {
+        state.activeDayOverride = nextDay;
+      }
+
       if (goToNextDay && selectedDate < '2027-12-31') {
-        selectedDate = shiftDate(selectedDate, 1);
+        selectedDate = nextDay;
         selectedMonth = selectedDate.slice(0, 7);
       }
 
       saveState();
       closeModal();
       renderApp();
-      showToast(goToNextDay ? `Ended ${closedDate}. Moved to ${selectedDate}!` : `Day ${closedDate} saved & ended!`);
-    }
-
-    function reopenDay(dateISO) {
-      if (state.endedDays && state.endedDays[dateISO]) {
-        delete state.endedDays[dateISO];
-        saveState();
-        renderApp();
-        showToast(`Reopened ${dateISO}`);
-      }
+      showToast(goToNextDay ? `Ended & locked ${closedDate}. Moved to ${selectedDate}!` : `Day ${closedDate} ended & locked!`);
     }
 
     function addDailyGoal(dateISO, inputId) {
+      if (isDayLocked(dateISO)) {
+        showToast('Cannot add goals to an ended day.', 'error');
+        return;
+      }
       const input = document.getElementById(inputId);
       const text = input?.value.trim();
       if (!text) return;
@@ -1391,6 +1996,10 @@
     }
 
     function toggleDailyGoal(dateISO, goalId) {
+      if (isDayLocked(dateISO)) {
+        showToast('This day is ended and locked.', 'error');
+        return;
+      }
       const item = (state.dailyGoals[dateISO] || []).find(g => g.id === goalId);
       if (item) {
         item.done = !item.done;
@@ -1400,6 +2009,7 @@
     }
 
     function editDailyGoal(dateISO, goalId, newText) {
+      if (isDayLocked(dateISO)) return;
       const text = newText.trim();
       const item = (state.dailyGoals[dateISO] || []).find(g => g.id === goalId);
       if (item && text && item.text !== text) {
@@ -1409,6 +2019,10 @@
     }
 
     function deleteDailyGoal(dateISO, goalId) {
+      if (isDayLocked(dateISO)) {
+        showToast('Cannot modify an ended day.', 'error');
+        return;
+      }
       if (!state.dailyGoals[dateISO]) return;
       state.dailyGoals[dateISO] = state.dailyGoals[dateISO].filter(g => g.id !== goalId);
       saveState();
@@ -1416,6 +2030,7 @@
     }
 
     function saveDailyNote(dateISO, text) {
+      if (isDayLocked(dateISO)) return;
       state.dailyNotes[dateISO] = text;
       saveState(500);
     }
@@ -1505,6 +2120,15 @@
 
     // --- Habits ---
     function toggleHabit(dateISO, habitId) {
+      if (!canTickHabitsForDate(dateISO)) {
+        showToast(
+          isDayLocked(dateISO)
+            ? 'This day is ended and locked.'
+            : `You can only tick habits for today (${getActiveTodayISO()}).`,
+          'error'
+        );
+        return;
+      }
       if (!state.habitLogs[dateISO]) state.habitLogs[dateISO] = {};
       state.habitLogs[dateISO][habitId] = !state.habitLogs[dateISO][habitId];
       if (!state.habitLogs[dateISO][habitId]) {
@@ -1560,6 +2184,10 @@
 
     // --- Mood Check-In (Logged in Day View) ---
     function setMoodScore(dateISO, score) {
+      if (isDayLocked(dateISO)) {
+        showToast('This day is ended and locked.', 'error');
+        return;
+      }
       if (!state.moods[dateISO]) state.moods[dateISO] = { score, reason: '', tags: [] };
       state.moods[dateISO].score = score;
       saveState();
@@ -1567,6 +2195,10 @@
     }
 
     function toggleMoodTag(dateISO, tag) {
+      if (isDayLocked(dateISO)) {
+        showToast('This day is ended and locked.', 'error');
+        return;
+      }
       if (!state.moods[dateISO]) state.moods[dateISO] = { score: 3, reason: '', tags: [] };
       const tags = state.moods[dateISO].tags || [];
       if (tags.includes(tag)) {
@@ -1579,6 +2211,10 @@
     }
 
     function addCustomMoodTag(dateISO) {
+      if (isDayLocked(dateISO)) {
+        showToast('This day is ended and locked.', 'error');
+        return;
+      }
       const input = document.getElementById('customMoodTagInput');
       const tag = input?.value.trim();
       if (!tag) return;
@@ -1592,6 +2228,7 @@
     }
 
     function saveMoodReason(dateISO, reason) {
+      if (isDayLocked(dateISO)) return;
       if (!state.moods[dateISO]) state.moods[dateISO] = { score: 3, reason: '', tags: [] };
       state.moods[dateISO].reason = reason;
       saveState(500);
@@ -1624,12 +2261,14 @@
           state = {
             ...base,
             ...parsed,
+            siteSettings: { ...base.siteSettings, ...(parsed.siteSettings || {}) },
             profile: { ...base.profile, ...(parsed.profile || {}), signedIn: true },
             endedDays: parsed.endedDays || {},
             gmailUploads: parsed.gmailUploads || {},
             monthlySummaries: { ...base.monthlySummaries, ...(parsed.monthlySummaries || {}) }
           };
           applyTheme();
+          applySiteSettings();
           updateProfileUI();
           saveState();
           renderApp();
@@ -1643,11 +2282,14 @@
 
     function resetAllData() {
       const preservedProfile = { ...state.profile };
+      const preservedSettings = { ...state.siteSettings };
       state = createDefaultState();
       state.profile = preservedProfile;
+      state.siteSettings = preservedSettings;
       selectedDate = getInitial2027Date();
       selectedMonth = selectedDate.slice(0, 7);
       applyTheme();
+      applySiteSettings();
       updateProfileUI();
       saveState();
       renderApp();
@@ -1657,6 +2299,7 @@
     function loadSampleData() {
       const demo = createDefaultState();
       demo.theme = state.theme;
+      demo.siteSettings = { ...state.siteSettings };
       demo.profile = { ...state.profile };
       demo.habits = [
         { id: 'h_walk', name: 'Morning Walk (30m)', color: '#1E3F32', category: 'Health' },
@@ -1722,12 +2365,13 @@
       ];
 
       state = demo;
-      // Set date to Feb 1, 2027 (Day 1 of 3 opening window -> Conclusions tab is VISIBLE!)
+      // Set date to Feb 1, 2027 and mark Jan as ended
+      state.activeDayOverride = '2027-02-01';
       selectedDate = '2027-02-01';
-      selectedMonth = '2027-02';
+      selectedMonth = '2027-01';
       saveState();
       renderApp();
-      showToast('Demo data loaded! Date set to Feb 1 so Conclusions is visible.');
+      showToast('Demo data loaded! Open Conclusion to view January Mood & Consistency analysis.');
     }
 
     /*************************************************************************
@@ -1746,8 +2390,6 @@
         container.innerHTML = renderWeekView();
       } else if (activeTab === 'goals') {
         container.innerHTML = renderGoalsView();
-      } else if (activeTab === 'habits') {
-        container.innerHTML = renderHabitsView();
       } else if (activeTab === 'conclusions') {
         container.innerHTML = renderConclusionsView();
         setTimeout(renderConclusionsCharts, 30);
@@ -1756,9 +2398,8 @@
 
     /* =====================================================================
      * VIEW 1: DAY VIEW
-     * - No Prev/Next buttons, no View Full Week button
-     * - No inline Add Goal form (managed in Goals section)
-     * - Includes End-of-Day Mood check-in for rating & reason
+     * - Locks all inputs once a day is ended (no Reopen option)
+     * - Habits can only be ticked on the active current day
      * ===================================================================== */
     function renderDayView() {
       const goals = state.dailyGoals[selectedDate] || [];
@@ -1772,24 +2413,24 @@
       const todayBoxesTotal = goals.length + state.habits.length;
       const pct = todayBoxesTotal > 0 ? Math.round((todayBoxesTicked / todayBoxesTotal) * 100) : 0;
       const dayEndedRecord = state.endedDays?.[selectedDate];
+      const locked = isDayLocked(selectedDate);
+      const habitsAllowedToday = canTickHabitsForDate(selectedDate);
 
-      const allTags = [...new Set([...DEFAULT_MOOD_TAGS, ...(dayMood.tags || [])])];
+      const baseMoodTags = state.siteSettings?.defaultMoodTags || DEFAULT_MOOD_TAGS;
+      const allTags = [...new Set([...baseMoodTags, ...(dayMood.tags || [])])];
 
       return `
         <div class="space-y-6">
-          ${dayEndedRecord ? `
+          ${locked ? `
             <div class="rounded-2xl bg-forest text-cream border border-brass/50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
               <div class="flex items-center gap-2.5 text-sm">
-                <span class="text-brass-light text-lg">✓</span>
-                <span><strong>Day Ended</strong> — ${dayEndedRecord.boxesTicked}/${dayEndedRecord.totalBoxes} boxes saved for ${selectedDate}.</span>
+                <span class="text-brass-light text-lg">🔒</span>
+                <span><strong>Day Ended &amp; Locked</strong> — ${dayEndedRecord ? `${dayEndedRecord.boxesTicked}/${dayEndedRecord.totalBoxes} boxes saved` : 'Past day automatically closed'} for ${selectedDate}. No further changes allowed.</span>
               </div>
-              <button onclick="reopenDay('${selectedDate}')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium transition self-start sm:self-auto">
-                Reopen Day
-              </button>
             </div>
           ` : ''}
 
-          <!-- Classic Date Header (No Prev/Next buttons, clean date picker only) -->
+          <!-- Classic Date Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
             <div>
               <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">
@@ -1808,7 +2449,7 @@
             </div>
           </div>
 
-          <!-- Daily Progress Bar (No View Full Week button) -->
+          <!-- Daily Progress Bar -->
           <div class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-4 classic-card">
             <div class="flex items-center justify-between text-xs font-medium mb-1.5">
               <span class="text-sepia dark:text-stone-400">Today's Ticked Boxes</span>
@@ -1821,33 +2462,35 @@
 
           <!-- Main Two-Column Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Left 7 Cols: Today's Goals (Tick/Edit only; Add is in Goals section) + Notes -->
+            <!-- Left 7 Cols: Today's Goals + Notes -->
             <div class="lg:col-span-7 space-y-6">
               <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-linen/70 dark:border-stone-800">
                   <div>
                     <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Today's Goals</h3>
-                    <p class="text-xs text-sepia dark:text-stone-400">Tick completed boxes or click text to revise. Add new goals in the Goals tab.</p>
+                    <p class="text-xs text-sepia dark:text-stone-400">${locked ? 'Day is locked — read-only view.' : 'Tick completed boxes or click text to revise. Add new goals in the Goals tab.'}</p>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
                     <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-forest/10 dark:bg-brass/15 text-forest dark:text-brass-light">${goalsDone}/${goals.length}</span>
-                    <button onclick="switchTab('goals')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-linen dark:border-stone-700 hover:bg-parchment dark:hover:bg-stone-800 transition">Manage →</button>
+                    ${!locked ? `<button onclick="switchTab('goals')" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-linen dark:border-stone-700 hover:bg-parchment dark:hover:bg-stone-800 transition">Manage →</button>` : ''}
                   </div>
                 </div>
 
-                <!-- Goals List (No Add Goal Form here) -->
+                <!-- Goals List -->
                 <div class="space-y-2">
                   ${goals.length === 0 ? `
                     <div class="text-center py-8 border border-dashed border-linen dark:border-stone-700 rounded-xl text-sm text-sepia dark:text-stone-400 space-y-2">
                       <p>No goals scheduled for ${selectedDate}.</p>
-                      <button onclick="switchTab('goals')" class="inline-block px-3.5 py-1.5 rounded-xl bg-forest text-cream text-xs font-medium hover:bg-forest-light transition">
-                        Go to Goals Section
-                      </button>
+                      ${!locked ? `
+                        <button onclick="switchTab('goals')" class="inline-block px-3.5 py-1.5 rounded-xl bg-forest text-cream text-xs font-medium hover:bg-forest-light transition">
+                          Go to Goals Section
+                        </button>
+                      ` : ''}
                     </div>
                   ` : goals.map(g => `
-                    <div class="group flex items-center gap-3 p-2.5 rounded-xl border border-linen/70 dark:border-stone-800 hover:border-brass/60 bg-parchment/40 dark:bg-stone-900/40 transition">
-                      <input type="checkbox" class="planner-checkbox" ${g.done ? 'checked' : ''} onchange="toggleDailyGoal('${selectedDate}', '${g.id}')" />
-                      <input type="text" value="${escapeHTML(g.text)}"
+                    <div class="group flex items-center gap-3 p-2.5 rounded-xl border border-linen/70 dark:border-stone-800 bg-parchment/40 dark:bg-stone-900/40 transition ${locked ? 'opacity-75' : 'hover:border-brass/60'}">
+                      <input type="checkbox" class="planner-checkbox" ${g.done ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="toggleDailyGoal('${selectedDate}', '${g.id}')" />
+                      <input type="text" value="${escapeHTML(g.text)}" ${locked ? 'disabled' : ''}
                         onblur="editDailyGoal('${selectedDate}', '${g.id}', this.value)"
                         onkeydown="if(event.key==='Enter'){this.blur();}"
                         class="flex-1 bg-transparent text-sm focus:outline-none focus:bg-cream dark:focus:bg-stone-800 px-1.5 py-0.5 rounded-lg ${g.done ? 'line-through text-sepia/60 dark:text-stone-500' : ''}" />
@@ -1858,10 +2501,10 @@
 
               <!-- Daily Notes & Reflections -->
               <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
-                <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light mb-2">Daily Notes & Reflections</h3>
-                <textarea rows="4" placeholder="Capture reflections, key appointments, or gratitude for today..."
+                <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light mb-2">Daily Notes &amp; Reflections</h3>
+                <textarea rows="4" ${locked ? 'disabled' : ''} placeholder="Capture reflections, key appointments, or gratitude for today..."
                   oninput="saveDailyNote('${selectedDate}', this.value)"
-                  class="w-full p-3.5 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass resize-y">${escapeHTML(note)}</textarea>
+                  class="w-full p-3.5 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass resize-y ${locked ? 'opacity-75 cursor-not-allowed' : ''}">${escapeHTML(note)}</textarea>
               </section>
             </div>
 
@@ -1870,24 +2513,29 @@
               <!-- Today's Habits -->
               <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
                 <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-linen/70 dark:border-stone-800">
-                  <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Today's Habits</h3>
-                  <button onclick="switchTab('habits')" class="text-xs font-medium text-brass hover:underline">Full Ledger →</button>
+                  <div>
+                    <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Today's Habits</h3>
+                    ${!habitsAllowedToday ? `<p class="text-[11px] text-burgundy dark:text-rose-400">Locked — habits can only be ticked on active today (${getActiveTodayISO()}).</p>` : ''}
+                  </div>
+                  <button onclick="switchTab('week')" class="text-xs font-medium text-brass hover:underline">Week Grid →</button>
                 </div>
 
                 <div class="space-y-2">
                   ${state.habits.length === 0 ? `
-                    <p class="text-sm text-sepia py-4 text-center">No habits yet. Add them in the Habits tab.</p>
+                    <p class="text-sm text-sepia py-4 text-center">No habits yet. Add them in the Week tab.</p>
                   ` : state.habits.map(h => {
                     const checked = !!dayHabits[h.id];
                     const metrics = getHabitMetrics(h.id);
                     return `
-                      <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                      <label class="flex items-center justify-between gap-3 p-3 rounded-xl border transition ${
+                        habitsAllowedToday ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'
+                      } ${
                         checked
                           ? 'border-forest/40 dark:border-brass/50 bg-forest/5 dark:bg-brass/10'
-                          : 'border-linen/70 dark:border-stone-800 hover:border-brass/50'
+                          : 'border-linen/70 dark:border-stone-800'
                       }">
                         <div class="flex items-center gap-3 min-w-0">
-                          <input type="checkbox" class="planner-checkbox" ${checked ? 'checked' : ''} onchange="toggleHabit('${selectedDate}', '${h.id}')" />
+                          <input type="checkbox" class="planner-checkbox" ${checked ? 'checked' : ''} ${!habitsAllowedToday ? 'disabled' : ''} onchange="toggleHabit('${selectedDate}', '${h.id}')" />
                           <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${h.color}"></span>
                           <span class="text-sm font-medium truncate ${checked ? 'text-forest dark:text-brass-light' : ''}">${escapeHTML(h.name)}</span>
                         </div>
@@ -1899,10 +2547,10 @@
               </section>
 
               <!-- End-of-Day Mood Check-In -->
-              <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-4">
+              <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-4 ${locked ? 'opacity-80' : ''}">
                 <div class="pb-2.5 border-b border-linen/70 dark:border-stone-800">
                   <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">End-of-Day Rating</h3>
-                  <p class="text-xs text-sepia dark:text-stone-400">Rate today & note what shaped your mood for your monthly graph.</p>
+                  <p class="text-xs text-sepia dark:text-stone-400">Rate today &amp; note what shaped your mood for your Conclusion analysis.</p>
                 </div>
 
                 <!-- 1-5 Mood Rating Buttons -->
@@ -1910,12 +2558,12 @@
                   ${MOOD_LEVELS.map(m => {
                     const active = dayMood.score === m.score;
                     return `
-                      <button type="button" onclick="setMoodScore('${selectedDate}', ${m.score})"
+                      <button type="button" ${locked ? 'disabled' : ''} onclick="setMoodScore('${selectedDate}', ${m.score})"
                         class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition ${
                           active
                             ? m.bg + ' ring-2 ring-brass scale-105 font-semibold'
                             : 'border-linen dark:border-stone-700 hover:bg-parchment dark:hover:bg-stone-800'
-                        }">
+                        } ${locked ? 'cursor-not-allowed' : ''}">
                         <span class="text-2xl">${m.emoji}</span>
                         <span class="text-[11px] mt-1">${m.label}</span>
                       </button>
@@ -1930,50 +2578,52 @@
                     ${allTags.map(tag => {
                       const active = (dayMood.tags || []).includes(tag);
                       return `
-                        <button type="button" onclick="toggleMoodTag('${selectedDate}', '${escapeHTML(tag)}')"
+                        <button type="button" ${locked ? 'disabled' : ''} onclick="toggleMoodTag('${selectedDate}', '${escapeHTML(tag)}')"
                           class="px-2.5 py-1 rounded-full text-xs font-medium border transition ${
                             active
                               ? 'bg-forest text-cream border-forest dark:bg-brass dark:text-walnut dark:border-brass'
                               : 'border-linen dark:border-stone-700 text-sepia dark:text-stone-300 hover:border-brass'
-                          }">
+                          } ${locked ? 'cursor-not-allowed' : ''}">
                           ${active ? '✓ ' : ''}${escapeHTML(tag)}
                         </button>
                       `;
                     }).join('')}
                   </div>
-                  <form onsubmit="event.preventDefault(); addCustomMoodTag('${selectedDate}');" class="flex gap-1.5 mt-2.5">
-                    <input id="customMoodTagInput" type="text" placeholder="Add custom factor..."
-                      class="flex-1 px-3 py-1.5 rounded-lg border border-linen dark:border-stone-700 bg-transparent text-xs focus:outline-none focus:ring-2 focus:ring-brass" />
-                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-stone-800 hover:bg-linen dark:hover:bg-stone-700 text-xs font-medium">+ Tag</button>
-                  </form>
+                  ${!locked ? `
+                    <form onsubmit="event.preventDefault(); addCustomMoodTag('${selectedDate}');" class="flex gap-1.5 mt-2.5">
+                      <input id="customMoodTagInput" type="text" placeholder="Add custom factor..."
+                        class="flex-1 px-3 py-1.5 rounded-lg border border-linen dark:border-stone-700 bg-transparent text-xs focus:outline-none focus:ring-2 focus:ring-brass" />
+                      <button type="submit" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-stone-800 hover:bg-linen dark:hover:bg-stone-700 text-xs font-medium">+ Tag</button>
+                    </form>
+                  ` : ''}
                 </div>
 
                 <!-- Written Reason -->
                 <div>
                   <label class="block text-xs font-medium text-sepia dark:text-stone-400 mb-1.5">Reason for today's rating</label>
-                  <textarea rows="3" placeholder="Write what uplifted or drained your mood today..."
+                  <textarea rows="3" ${locked ? 'disabled' : ''} placeholder="Write what uplifted or drained your mood today (or why you missed habits)..."
                     oninput="saveMoodReason('${selectedDate}', this.value)"
-                    class="w-full p-3 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass">${escapeHTML(dayMood.reason || '')}</textarea>
+                    class="w-full p-3 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass ${locked ? 'cursor-not-allowed' : ''}">${escapeHTML(dayMood.reason || '')}</textarea>
                 </div>
               </section>
             </div>
           </div>
 
-          <!-- END DAY ACTION BAR (At the end of the day) -->
+          <!-- END DAY ACTION BAR (Permanent Lock once ended) -->
           <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Wrap Up ${formatReadableDate(selectedDate)}</h3>
               <p class="text-xs text-sepia dark:text-stone-400 mt-0.5">
-                ${dayEndedRecord
-                  ? 'This day has been finalized and saved to your 2027 ledger.'
-                  : 'Finished with today’s goals, habits, and mood rating? Close out your day and save your record.'}
+                ${locked
+                  ? 'This day is permanently closed and locked. Days also end automatically once midnight passes.'
+                  : 'Finished with today’s goals, habits, and mood rating? Ending the day locks it permanently.'}
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              ${dayEndedRecord ? `
-                <button onclick="reopenDay('${selectedDate}')" class="px-4 py-2.5 rounded-xl border border-linen dark:border-stone-700 text-sm font-medium hover:bg-parchment dark:hover:bg-stone-800 transition">
-                  Reopen Day
-                </button>
+              ${locked ? `
+                <span class="px-4 py-2 rounded-xl bg-parchment dark:bg-stone-900 border border-linen dark:border-stone-700 text-xs font-semibold text-sepia">
+                  🔒 Day Locked
+                </span>
               ` : `
                 <button onclick="openModal('endDay')" class="px-6 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-cream font-medium text-sm shadow-md transition flex items-center gap-2">
                   <span>🌙</span>
@@ -1987,9 +2637,9 @@
     }
 
     /* =====================================================================
-     * VIEW 2: WEEK VIEW
-     * - Uses clean 53-week dropdown selector (no Prev/Next buttons)
-     * - Shows 7-day grid with goals, habit counts, and mood badges
+     * VIEW 2: WEEK & HABITS VIEW
+     * - Combines Weekly Priorities, Weekly Habits Tracker & Manager, and 7-Day Grid
+     * - Habits can ONLY be ticked on active today (all other days locked)
      * ===================================================================== */
     function renderWeekView() {
       const weekDates = getWeekDates(selectedDate);
@@ -1998,13 +2648,14 @@
       const allWeeks = getAll2027Weeks();
       const weeklyGoals = state.weeklyGoals[weekKey] || [];
       const wgDone = weeklyGoals.filter(g => g.done).length;
+      const activeToday = getActiveTodayISO();
 
       return `
         <div class="space-y-6">
           <!-- Week Header with Dropdown -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
             <div>
-              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">Weekly Overview • 2027</span>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">Weekly Overview &amp; Habits • 2027</span>
               <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1 text-forest dark:text-cream">Week ${weekNum}</h2>
             </div>
             <div class="flex items-center gap-2">
@@ -2018,6 +2669,87 @@
             </div>
           </div>
 
+          <!-- WEEKLY HABITS SECTION (Moved here from separate Habits tab) -->
+          <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-linen/70 dark:border-stone-800">
+              <div>
+                <h3 class="font-serif text-2xl font-semibold text-forest dark:text-brass-light">Weekly Habits Tracker</h3>
+                <p class="text-xs text-sepia dark:text-stone-400">You can only tick habits for today (<strong>${activeToday}</strong>). Click any habit name to edit or remove it.</p>
+              </div>
+            </div>
+
+            <!-- Add Habit Form -->
+            <form onsubmit="event.preventDefault(); addHabit();" class="flex flex-col sm:flex-row gap-2">
+              <input id="newHabitName" type="text" placeholder="Add a new habit (e.g., Meditate 10m)"
+                class="flex-1 px-3.5 py-2 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              <input id="newHabitCat" type="text" placeholder="Category (e.g., Health)"
+                class="sm:w-40 px-3.5 py-2 rounded-xl border border-linen dark:border-stone-700 bg-parchment/50 dark:bg-stone-900/50 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-forest hover:bg-forest-light text-cream text-xs font-semibold transition">+ Add Habit</button>
+            </form>
+
+            <!-- 7-Day Weekly Habits Table -->
+            <div class="overflow-x-auto">
+              ${state.habits.length === 0 ? `
+                <p class="text-sm text-sepia text-center py-6">No habits yet. Add your first habit above!</p>
+              ` : `
+                <table class="w-full border-collapse text-xs min-w-[520px]">
+                  <thead>
+                    <tr class="border-b border-linen dark:border-stone-800 text-sepia">
+                      <th class="py-2 pr-3 text-left min-w-[160px]">Habit</th>
+                      ${weekDates.map((iso, idx) => {
+                        const d = parseDateISO(iso);
+                        const isToday = iso === activeToday;
+                        return `
+                          <th class="py-2 px-1 text-center font-medium ${isToday ? 'text-forest dark:text-brass-light font-bold' : ''}">
+                            <div>${SHORT_DAYS[idx]}</div>
+                            <div class="text-[10px]">${d.getDate()} ${isToday ? '★' : ''}</div>
+                          </th>
+                        `;
+                      }).join('')}
+                      <th class="py-2 pl-3 text-right">Week</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-linen/60 dark:divide-stone-800">
+                    ${state.habits.map(h => {
+                      const weekDone = weekDates.filter(iso => state.habitLogs[iso]?.[h.id]).length;
+                      return `
+                        <tr class="hover:bg-parchment/40 dark:hover:bg-stone-800/30">
+                          <td class="py-2.5 pr-3">
+                            <button onclick="openModal('editHabit', '${h.id}')" class="flex items-center gap-2 text-left hover:underline">
+                              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${h.color}"></span>
+                              <span class="font-medium truncate max-w-[150px]">${escapeHTML(h.name)}</span>
+                            </button>
+                          </td>
+                          ${weekDates.map(iso => {
+                            const checked = !!state.habitLogs[iso]?.[h.id];
+                            const allowed = canTickHabitsForDate(iso);
+                            return `
+                              <td class="py-2 px-1 text-center">
+                                <button type="button" ${!allowed ? 'disabled' : ''} onclick="toggleHabit('${iso}', '${h.id}')"
+                                  title="${allowed ? `Tick ${escapeHTML(h.name)} for ${iso}` : `Locked (${iso})`}"
+                                  class="w-7 h-7 rounded-lg border transition inline-flex items-center justify-center text-xs ${
+                                    checked
+                                      ? 'text-cream border-transparent'
+                                      : allowed
+                                        ? 'border-brass hover:bg-forest/10 cursor-pointer'
+                                        : 'border-linen/70 dark:border-stone-800 bg-parchment/50 dark:bg-stone-900/50 opacity-50 cursor-not-allowed'
+                                  }"
+                                  style="${checked ? `background:${h.color}` : ''}">
+                                  ${checked ? '✓' : (allowed ? '' : '·')}
+                                </button>
+                              </td>
+                            `;
+                          }).join('')}
+                          <td class="py-2.5 pl-3 text-right font-semibold text-forest dark:text-brass-light">${weekDone}/7</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              `}
+            </div>
+          </section>
+
           <!-- Weekly Priorities Card -->
           <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
             <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-linen/70 dark:border-stone-800">
@@ -2030,7 +2762,7 @@
 
             <div class="space-y-2 mb-3">
               ${weeklyGoals.length === 0 ? `
-                <p class="text-xs text-sepia dark:text-stone-400 py-2">No weekly priorities set yet. Add them below or in the Goals section.</p>
+                <p class="text-xs text-sepia dark:text-stone-400 py-2">No weekly priorities set yet.</p>
               ` : weeklyGoals.map(g => `
                 <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-linen/70 dark:border-stone-800 bg-parchment/40 dark:bg-stone-900/40">
                   <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
@@ -2060,7 +2792,7 @@
               const habCount = state.habits.filter(h => dayHabits[h.id]).length;
               const mood = state.moods[iso];
               const moodMeta = mood?.score ? MOOD_LEVELS.find(m => m.score === mood.score) : null;
-              const isEnded = !!state.endedDays?.[iso];
+              const locked = isDayLocked(iso);
 
               return `
                 <div class="bg-cream dark:bg-mahogany border ${isSelected ? 'border-brass ring-1 ring-brass' : 'border-linen dark:border-stone-800'} rounded-2xl p-4 classic-card flex flex-col justify-between ${!in2027 ? 'opacity-50' : ''}">
@@ -2071,7 +2803,7 @@
                         <div class="font-serif text-lg font-semibold text-forest dark:text-cream group-hover:underline">${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}</div>
                       </button>
                       <div class="flex items-center gap-1.5">
-                        ${isEnded ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-forest/10 dark:bg-brass/20 text-forest dark:text-brass-light font-semibold">Done</span>` : ''}
+                        ${locked && in2027 ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-forest/10 dark:bg-brass/20 text-forest dark:text-brass-light font-semibold">🔒</span>` : ''}
                         ${moodMeta ? `<span title="${moodMeta.label}" class="text-lg">${moodMeta.emoji}</span>` : ''}
                       </div>
                     </div>
@@ -2080,8 +2812,8 @@
                       ${goals.length === 0 ? `
                         <p class="text-xs text-sepia/70 italic py-1">No goals planned</p>
                       ` : goals.slice(0, 4).map(g => `
-                        <label class="flex items-start gap-2 text-xs cursor-pointer">
-                          <input type="checkbox" class="planner-checkbox mt-0.5 scale-90" ${g.done ? 'checked' : ''} onchange="toggleDailyGoal('${iso}', '${g.id}')" />
+                        <label class="flex items-start gap-2 text-xs ${locked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}">
+                          <input type="checkbox" class="planner-checkbox mt-0.5 scale-90" ${g.done ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="toggleDailyGoal('${iso}', '${g.id}')" />
                           <span class="${g.done ? 'line-through text-sepia/60 dark:text-stone-500' : ''}">${escapeHTML(g.text)}</span>
                         </label>
                       `).join('')}
@@ -2341,113 +3073,141 @@
     }
 
     /* =====================================================================
-     * VIEW 5: CONCLUSIONS (VISIBLE ONLY ON LAST DAY OF MONTH & FIRST 3 DAYS)
-     * - Monthly Habit Consistency & Mood Graphs + Gmail Report Upload
-     * - Saved 12-Month (Jan..Dec) Yearly Summary
+     * VIEW 4: CONCLUSION (Mood Graph, Habit Consistency & Activity Insights)
      * ===================================================================== */
     function renderConclusionsView() {
-      const win = getMonthlyGraphWindowStatus(selectedDate);
-      if (!win.unlocked) {
-        return '';
-      }
+      const targetMonthKey = selectedMonth || '2027-01';
+      const mIdx = Number(targetMonthKey.split('-')[1]) - 1;
+      const targetMonthName = MONTH_NAMES[mIdx] || 'January';
 
       const stats = computeBoxStats();
       const yearMood = analyzeMoodDrivers(null);
-      const targetMood = analyzeMoodDrivers(win.targetMonthKey);
-      const targetSummary = state.monthlySummaries[win.targetMonthKey] || {};
-      const gmailRecord = state.gmailUploads?.[win.targetMonthKey];
+      const targetMood = analyzeMoodDrivers(targetMonthKey);
+      const consistency = analyzeHabitConsistency(targetMonthKey);
+      const targetSummary = state.monthlySummaries[targetMonthKey] || {};
+      const gmailRecord = state.gmailUploads?.[targetMonthKey];
       const userEmail = state.profile?.email || '';
 
       return `
         <div class="space-y-6">
-          <!-- Header -->
+          <!-- Header with Month Selector -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
             <div>
-              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">Month-End Review &amp; 2027 Archive</span>
-              <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1 text-forest dark:text-cream">Conclusions</h2>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">Monthly Analysis &amp; 2027 Archive</span>
+              <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1 text-forest dark:text-cream">Conclusion — ${targetMonthName} 2027</h2>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-sepia">Active Date:</span>
-              <input type="date" min="2027-01-01" max="2027-12-31" value="${selectedDate}"
-                onchange="setSelectedDate(this.value)"
-                class="px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-parchment/70 dark:bg-stone-900 text-xs font-medium" />
+              <label class="text-xs font-medium text-sepia">Analyze Month:</label>
+              <select onchange="setSelectedMonth(this.value)"
+                class="px-3 py-2 rounded-xl border border-linen dark:border-stone-700 bg-parchment/70 dark:bg-stone-900 text-xs sm:text-sm font-medium">
+                ${MONTH_NAMES.map((m, i) => {
+                  const key = `2027-${String(i + 1).padStart(2, '0')}`;
+                  return `<option value="${key}" ${key === targetMonthKey ? 'selected' : ''}>${m} 2027</option>`;
+                }).join('')}
+              </select>
             </div>
           </div>
 
-          <!-- Unlocked Conclusions Banner -->
-          <div class="rounded-2xl bg-forest text-cream border border-brass/50 p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span class="inline-block text-[10px] font-semibold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full bg-brass text-walnut mb-1.5">Conclusions Window Open</span>
-              <h3 class="font-serif text-2xl sm:text-3xl font-semibold">${win.targetMonthName} 2027 — Monthly Conclusions</h3>
-              <p class="text-xs text-stone-200 mt-0.5">${win.reason}</p>
+          <!-- Activity & Consistency KPI Banner -->
+          <div class="rounded-2xl bg-forest text-cream border border-brass/50 p-5 shadow-md grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+            <div class="px-3 py-2.5 rounded-xl bg-white/10">
+              <div class="text-[10px] uppercase text-brass-light">Active Days</div>
+              <div class="font-serif text-2xl font-semibold">${consistency.activeDays}</div>
             </div>
-            <div class="flex gap-3 text-center">
-              <div class="px-3.5 py-2 rounded-xl bg-white/10">
-                <div class="text-[10px] uppercase text-brass-light">Boxes</div>
-                <div class="font-serif text-2xl font-semibold">${targetSummary.totalBoxes || 0}</div>
-              </div>
-              <div class="px-3.5 py-2 rounded-xl bg-white/10">
-                <div class="text-[10px] uppercase text-brass-light">Consistency</div>
-                <div class="font-serif text-2xl font-semibold">${targetSummary.consistencyPct || 0}%</div>
-              </div>
-              <div class="px-3.5 py-2 rounded-xl bg-white/10">
-                <div class="text-[10px] uppercase text-brass-light">Avg Mood</div>
-                <div class="font-serif text-2xl font-semibold">${targetSummary.avgMood ? targetSummary.avgMood.toFixed(1) : '—'}</div>
-              </div>
+            <div class="px-3 py-2.5 rounded-xl bg-white/10">
+              <div class="text-[10px] uppercase text-brass-light">100% On-Time</div>
+              <div class="font-serif text-2xl font-semibold">${consistency.onTimeDays}</div>
+            </div>
+            <div class="px-3 py-2.5 rounded-xl bg-white/10">
+              <div class="text-[10px] uppercase text-brass-light">Missed Days</div>
+              <div class="font-serif text-2xl font-semibold">${consistency.missedDays}</div>
+            </div>
+            <div class="px-3 py-2.5 rounded-xl bg-white/10">
+              <div class="text-[10px] uppercase text-brass-light">Consistency</div>
+              <div class="font-serif text-2xl font-semibold">${targetSummary.consistencyPct || 0}%</div>
+            </div>
+            <div class="px-3 py-2.5 rounded-xl bg-white/10 col-span-2 sm:col-span-1">
+              <div class="text-[10px] uppercase text-brass-light">Avg Mood</div>
+              <div class="font-serif text-2xl font-semibold">${targetSummary.avgMood ? targetSummary.avgMood.toFixed(1) + '/5' : '—'}</div>
             </div>
           </div>
 
-          <!-- Gmail Monthly Graph Upload & Send Card -->
-          <section class="bg-cream dark:bg-mahogany border border-brass/50 rounded-2xl p-5 classic-card flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">✉️</span>
-                <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Upload ${win.targetMonthName} Graphs to Gmail</h4>
-              </div>
-              <p class="text-xs text-sepia dark:text-stone-400">
-                Downloads a high-resolution image of your <strong>${win.targetMonthName} Habit Consistency &amp; Mood Graphs</strong> and opens Gmail pre-filled to <strong>${escapeHTML(userEmail || 'your email')}</strong>.
-              </p>
-              ${gmailRecord ? `<p class="text-[11px] text-forest dark:text-emerald-400 font-medium">✓ Last exported to ${escapeHTML(gmailRecord.email)} on ${new Date(gmailRecord.sentAt).toLocaleDateString()}</p>` : ''}
-            </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button onclick="copyMonthlySummary('${win.targetMonthKey}')" class="px-3.5 py-2.5 rounded-xl border border-linen dark:border-stone-700 text-xs font-medium hover:bg-parchment dark:hover:bg-stone-800 transition">
-                📋 Copy Summary
-              </button>
-              <button onclick="sendConclusionsToGmail('${win.targetMonthKey}')" class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-cream text-xs font-semibold shadow-sm transition">
-                📤 Download Graph &amp; Open Gmail
-              </button>
-            </div>
-          </section>
-
-          <!-- Habit Graph + Mood Graph for Concluded Month -->
+          <!-- Habit Consistency Bar Graph + Daily Activity Graph -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
-              <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">${win.targetMonthName} Habit Consistency</h4>
-              <p class="text-xs text-sepia mb-4">Days completed per habit in ${win.targetMonthName} 2027</p>
+              <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">${targetMonthName} Habit Consistency</h4>
+              <p class="text-xs text-sepia mb-4">Days completed per habit in ${targetMonthName} 2027</p>
               <div class="relative h-64 w-full">
                 <canvas id="monthlyHabitChart"></canvas>
               </div>
             </section>
 
             <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
-              <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">${win.targetMonthName} Mood Trend</h4>
-              <p class="text-xs text-sepia mb-4">Hover any point to read the reason you wrote that day</p>
-              ${targetMood.entries.length === 0 ? `
-                <div class="h-64 flex items-center justify-center border border-dashed border-linen dark:border-stone-700 rounded-xl text-sm text-sepia">
-                  No mood ratings were logged in ${win.targetMonthName}.
-                </div>
-              ` : `
-                <div class="relative h-64 w-full">
-                  <canvas id="monthlyMoodChart"></canvas>
-                </div>
-              `}
+              <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">${targetMonthName} Daily Activity Rate</h4>
+              <p class="text-xs text-sepia mb-4">% of your habits completed each day (shows on-time peaks &amp; missed dips)</p>
+              <div class="relative h-64 w-full">
+                <canvas id="monthlyActivityChart"></canvas>
+              </div>
             </section>
           </div>
 
-          <!-- What Affected Mood in Concluded Month -->
+          <!-- Consistency Deep Insights: When On Time vs. Why Days Were Missed -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-3">
+              <h4 class="font-serif text-xl font-semibold text-forest dark:text-emerald-400">⏱ When You Were On Time</h4>
+              <p class="text-xs text-sepia">Patterns from your most active &amp; 100%-completed days in ${targetMonthName}</p>
+              <ul class="space-y-2 text-xs text-ink dark:text-stone-200">
+                <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800">
+                  <strong>Strongest Day of Week:</strong> ${consistency.bestWeekday ? `${consistency.bestWeekday.dayName} (${consistency.bestWeekday.avgPct}% avg consistency)` : 'Log habits to see your strongest weekday.'}
+                </li>
+                <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800">
+                  <strong>On-Time Days &amp; Mood:</strong> ${consistency.onTimeDays} full-completion days${consistency.onTimeAvgMood ? ` (avg mood: ${consistency.onTimeAvgMood.toFixed(1)}/5)` : ''}.
+                </li>
+                <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800">
+                  <strong>Common Factors on On-Time Days:</strong> ${consistency.topOnTimeTags.length ? consistency.topOnTimeTags.map(t => `${escapeHTML(t.tag)} (${t.count}x)`).join(', ') : 'Log daily mood tags to discover what keeps you on track.'}
+                </li>
+              </ul>
+            </section>
+
+            <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-3">
+              <h4 class="font-serif text-xl font-semibold text-burgundy dark:text-rose-400">⚠️ Why You Missed Your Days</h4>
+              <p class="text-xs text-sepia">Factors &amp; reasons logged on missed or low-activity days in ${targetMonthName}</p>
+              <ul class="space-y-2 text-xs text-ink dark:text-stone-200">
+                <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800">
+                  <strong>Most Missed Weekday:</strong> ${consistency.weakestWeekday ? `${consistency.weakestWeekday.dayName} (${consistency.weakestWeekday.avgPct}% avg, ${consistency.weakestWeekday.missed} missed)` : 'No missed weekday pattern yet.'}
+                </li>
+                <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800">
+                  <strong>Top Reasons / Factors on Missed Days:</strong> ${consistency.topMissedTags.length ? consistency.topMissedTags.map(t => `${escapeHTML(t.tag)} (${t.count}x)`).join(', ') : 'No missed-day tags logged yet.'}
+                </li>
+                ${consistency.missedReasons.length ? `
+                  <li class="p-2.5 rounded-xl bg-parchment/70 dark:bg-stone-900/60 border border-linen/70 dark:border-stone-800 space-y-1">
+                    <strong>Your Notes on Missed / Low Days:</strong>
+                    ${consistency.missedReasons.map(r => `<div class="text-[11px] text-sepia dark:text-stone-400">• <strong>${r.date}:</strong> "${escapeHTML(r.reason)}"</div>`).join('')}
+                  </li>
+                ` : ''}
+              </ul>
+            </section>
+          </div>
+
+          <!-- Full-Month Mood Graph -->
+          <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
+            <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">${targetMonthName} Full-Month Mood Graph</h4>
+            <p class="text-xs text-sepia mb-4">Hover any point to read the exact reason and factors you logged that day</p>
+            ${targetMood.entries.length === 0 ? `
+              <div class="h-64 flex items-center justify-center border border-dashed border-linen dark:border-stone-700 rounded-xl text-sm text-sepia">
+                No mood ratings logged in ${targetMonthName} yet. Rate your day in Day View!
+              </div>
+            ` : `
+              <div class="relative h-64 w-full">
+                <canvas id="monthlyMoodChart"></canvas>
+              </div>
+            `}
+          </section>
+
+          <!-- What Affected Mood in This Month -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
-              <h4 class="font-serif text-xl font-semibold text-forest dark:text-emerald-400 mb-1">🌟 What Lifted Your Mood (${win.targetMonthName})</h4>
+              <h4 class="font-serif text-xl font-semibold text-forest dark:text-emerald-400 mb-1">🌟 What Lifted Your Mood (${targetMonthName})</h4>
               <p class="text-xs text-sepia mb-4">Habits, tags &amp; words linked to your highest-rated days</p>
               ${targetMood.boosters.length === 0 ? `<p class="text-sm text-sepia">Log mood ratings &amp; tags in Day View to reveal boosters.</p>` : `
                 <div class="space-y-3">
@@ -2472,9 +3232,9 @@
             </section>
 
             <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card">
-              <h4 class="font-serif text-xl font-semibold text-burgundy dark:text-rose-400 mb-1">🌧 What Drained Your Mood (${win.targetMonthName})</h4>
+              <h4 class="font-serif text-xl font-semibold text-burgundy dark:text-rose-400 mb-1">🌧 What Drained Your Mood (${targetMonthName})</h4>
               <p class="text-xs text-sepia mb-4">Patterns &amp; words linked to lower-rated days</p>
-              ${targetMood.drainers.length === 0 ? `<p class="text-sm text-sepia">No mood drainers detected in ${win.targetMonthName}.</p>` : `
+              ${targetMood.drainers.length === 0 ? `<p class="text-sm text-sepia">No mood drainers detected in ${targetMonthName}.</p>` : `
                 <div class="space-y-3">
                   ${targetMood.drainers.map(f => `
                     <div>
@@ -2497,6 +3257,28 @@
             </section>
           </div>
 
+          <!-- Gmail Monthly Graph Upload & Send Card -->
+          <section class="bg-cream dark:bg-mahogany border border-brass/50 rounded-2xl p-5 classic-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">✉️</span>
+                <h4 class="font-serif text-xl font-semibold text-forest dark:text-brass-light">Send ${targetMonthName} Graphs to Gmail</h4>
+              </div>
+              <p class="text-xs text-sepia dark:text-stone-400">
+                Downloads a high-resolution image of your <strong>${targetMonthName} Habit &amp; Mood Graphs</strong> and opens Gmail pre-filled to <strong>${escapeHTML(userEmail || 'your email')}</strong>.
+              </p>
+              ${gmailRecord ? `<p class="text-[11px] text-forest dark:text-emerald-400 font-medium">✓ Last exported to ${escapeHTML(gmailRecord.email)} on ${new Date(gmailRecord.sentAt).toLocaleDateString()}</p>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="copyMonthlySummary('${targetMonthKey}')" class="px-3.5 py-2.5 rounded-xl border border-linen dark:border-stone-700 text-xs font-medium hover:bg-parchment dark:hover:bg-stone-800 transition">
+                📋 Copy Summary
+              </button>
+              <button onclick="sendConclusionsToGmail('${targetMonthKey}')" class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-cream text-xs font-semibold shadow-sm transition">
+                📤 Download Graph &amp; Open Gmail
+              </button>
+            </div>
+          </section>
+
           <!-- ==================== SAVED 2027 YEARLY & 12-MONTH SUMMARY (JAN - DEC) ==================== -->
           <section class="bg-cream dark:bg-mahogany border border-linen dark:border-stone-800 rounded-2xl p-5 classic-card space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-linen/70 dark:border-stone-800">
@@ -2510,12 +3292,12 @@
               </div>
             </div>
 
-            <!-- 12-Month Comparison Chart (Jan..Dec Saved Records) -->
+            <!-- 12-Month Comparison Chart -->
             <div class="relative h-64 w-full">
               <canvas id="yearlyOverviewChart"></canvas>
             </div>
 
-            <!-- Saved Monthly Records Table (Jan through Dec) -->
+            <!-- Saved Monthly Records Table -->
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse min-w-[640px] text-xs">
                 <thead>
@@ -2533,7 +3315,7 @@
                   ${MONTH_NAMES.map((name, i) => {
                     const key = `2027-${String(i + 1).padStart(2, '0')}`;
                     const s = state.monthlySummaries[key] || {};
-                    const isReviewTarget = win.targetMonthKey === key;
+                    const isReviewTarget = targetMonthKey === key;
                     return `
                       <tr class="${isReviewTarget ? 'bg-forest/5 dark:bg-brass/10 font-semibold' : 'hover:bg-parchment/50 dark:hover:bg-stone-800/30'}">
                         <td class="py-2.5 px-2 font-medium text-forest dark:text-brass-light">${name} ${isReviewTarget ? '★' : ''}</td>
@@ -2709,20 +3491,18 @@
     }
 
     function renderConclusionsCharts() {
-      const win = getMonthlyGraphWindowStatus(selectedDate);
-      if (!win.unlocked) return;
-
+      const targetMonthKey = selectedMonth || '2027-01';
       const isDark = state.theme === 'dark';
       const textColor = isDark ? '#D6D3D1' : '#6B6257';
       const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(107,98,87,0.12)';
 
-      // 1. Concluded Month Habit Consistency Bar Chart
+      // 1. Monthly Habit Consistency Bar Chart
       const habitCtx = document.getElementById('monthlyHabitChart');
       if (habitCtx && state.habits.length > 0) {
         const labels = state.habits.map(h => h.name);
-        const counts = state.habits.map(h => getHabitMetrics(h.id, win.targetMonthKey).scopedCount);
+        const counts = state.habits.map(h => getHabitMetrics(h.id, targetMonthKey).scopedCount);
         const colors = state.habits.map(h => h.color);
-        const mIdx = Number(win.targetMonthKey.split('-')[1]) - 1;
+        const mIdx = Number(targetMonthKey.split('-')[1]) - 1;
         const maxDays = getDaysInMonth(2027, mIdx);
 
         activeCharts.push(new Chart(habitCtx, {
@@ -2764,9 +3544,56 @@
         }));
       }
 
-      // 2. Concluded Month Mood Trend Line Chart
+      // 2. Daily Activity & Consistency % Line Chart
+      const actCtx = document.getElementById('monthlyActivityChart');
+      const consistency = analyzeHabitConsistency(targetMonthKey);
+      if (actCtx) {
+        activeCharts.push(new Chart(actCtx, {
+          type: 'line',
+          data: {
+            labels: consistency.dailyPctSeries.map(d => String(d.day)),
+            datasets: [{
+              label: 'Daily Consistency %',
+              data: consistency.dailyPctSeries.map(d => d.pct),
+              borderColor: '#B08D57',
+              backgroundColor: 'rgba(30, 63, 50, 0.14)',
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3,
+              pointHoverRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.raw}% habits completed (${consistency.dailyPctSeries[ctx.dataIndex].doneCount}/${state.habits.length})`
+                }
+              }
+            },
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                ticks: { callback: (v) => v + '%', color: textColor },
+                grid: { color: gridColor }
+              },
+              x: {
+                ticks: { color: textColor },
+                grid: { display: false },
+                title: { display: true, text: 'Day of Month', color: textColor, font: { size: 11 } }
+              }
+            }
+          }
+        }));
+      }
+
+      // 3. Full-Month Mood Trend Line Chart
       const moodCtx = document.getElementById('monthlyMoodChart');
-      const targetMood = analyzeMoodDrivers(win.targetMonthKey);
+      const targetMood = analyzeMoodDrivers(targetMonthKey);
       if (moodCtx && targetMood.entries.length > 0) {
         const labels = targetMood.entries.map(([d]) => d.slice(8));
         const scores = targetMood.entries.map(([, m]) => m.score);
@@ -2904,15 +3731,17 @@
      *************************************************************************/
     Object.assign(window, {
       toggleTheme,
+      saveSiteSettings,
+      unlockAdminWithPin,
       switchTab,
       openModal,
       closeModal,
       triggerInstallApp,
+      toggleAuthMode,
       handleEmailSignIn,
       saveProfileSettings,
       signOutProfile,
       confirmEndDay,
-      reopenDay,
       sendConclusionsToGmail,
       copyMonthlySummary,
       setSelectedDate,
@@ -2948,14 +3777,18 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      autoEndPastDays();
       initWebAppManifest();
       applyTheme();
+      applySiteSettings();
       updateProfileUI();
       recomputeAllMonthlySummaries();
       updateConclusionsVisibility();
       updateNavHighlight();
       renderApp();
       initCloudSync();
+      startRealDateWatcher();
     });
   </script>
 </body>
