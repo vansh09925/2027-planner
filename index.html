@@ -1283,9 +1283,19 @@
           <p class="text-sm text-sepia">Once ended, today’s habits and daily goals are permanently locked as your 2027 record.</p>
           <div class="flex gap-2 justify-end">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-linen text-xs font-semibold">Cancel</button>
-            <button onclick="state.endedDays['${iso}']=true; saveState(); closeModal(); renderDayView(); showToast('Day locked!', 'success');" class="px-4 py-2 rounded-xl bg-forest text-cream text-xs font-semibold">Yes, Lock Day</button>
+            <button onclick="endDay('${iso}')" class="px-4 py-2 rounded-xl bg-forest text-cream text-xs font-semibold">Yes, Lock Day</button>
           </div>
         </div>`);
+    }
+
+    function endDay(iso) {
+      if (!iso) return;
+      if (!state.endedDays) state.endedDays = {};
+      state.endedDays[iso] = true;
+      saveState();
+      closeModal();
+      renderDayView();
+      showToast('Day locked!', 'success');
     }
 
     /* =========================================================================
@@ -1771,7 +1781,7 @@
       openAdminPanel, saveAdminSettings, switchTab, closeModal, showToast, toggleDarkMode,
       shiftDay, jumpToDay, toggleHabitForDay, addDailyGoal, toggleDailyGoal,
       setMoodForDay, setMoodReason, appendMoodReasonChip, setDailyNote,
-      addHubGoal, toggleHubGoal, confirmEndDay, setSelectedWeek, addHabit, deleteHabit,
+      addHubGoal, toggleHubGoal, confirmEndDay, endDay, setSelectedWeek, addHabit, deleteHabit,
       openAddBookModal, saveNewBook, selectBook, updateBookNotes, updateBookPage, adjustBookPage, toggleBookFinished, deleteBook,
       handleVaultFileUpload, deleteVaultFile,
       exportBackupJSON, triggerImportJSON, handleImportJSON, confirmResetAll, triggerInstallApp
